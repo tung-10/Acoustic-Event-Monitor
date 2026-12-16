@@ -1,0 +1,22 @@
+{
+  "labels": [
+    "alarm",
+    "background",
+    "glass_break",
+    "machinery",
+    "shouting"
+  ],
+  "logmel": {
+    "sr": 16000,
+    "win": 400,
+    "hop": 160,
+    "n_fft": 512,
+    "n_mels": 64,
+    "fmin": 125.0,
+    "fmax": 7500.0,
+    "log_offset": 0.001,
+    "patch": 96,
+    "patch_hop": 48
+  },
+  "max_patches_per_clip": 5
+}

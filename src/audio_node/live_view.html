@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pi 4 · Phân tích âm thanh</title>
+<style>
+*{box-sizing:border-box}body{background:#080f19;color:#edf6fc;font:15px system-ui;margin:0 auto;padding:2vh 3vw;max-width:1600px}
+header,.row,.axis,footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(21px,2vw,32px);margin:4px 0 10px}small,.axis,footer{font:12px monospace;color:#a7bbd0}
+small{letter-spacing:1.6px;color:#68ded4}button{cursor:pointer;background:#173047;color:white;border:1px solid #34536d;border-radius:8px;padding:10px 16px;font-weight:bold}
+button:hover{background:#22516b}#state{color:#78f5cf}#stats{display:flex;flex-wrap:wrap;gap:10px 3vw;margin:8px 0 16px;color:#aec2d6;font-size:13px}
+strong{display:block;font-size:19px;color:white;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+article{min-width:0;grid-column:span 2;background:#101d2d;border:1px solid #22384b;border-radius:13px;padding:14px}
+article:nth-child(-n+2){grid-column:span 3}article:last-child{border-color:#378987}
+b{font-size:16px}i{color:#68ded4;font:13px monospace;margin-right:10px}
+p{font-size:13px;color:#aec4d9;margin:6px 0 10px}
+canvas{width:100%;display:block;height:clamp(140px,23vh,340px);background:#080f19;border-radius:4px}
+article:nth-child(-n+2) canvas{height:clamp(100px,16vh,230px)}
+.axis{margin-top:6px;font-size:11px}footer{margin:14px 0;overflow-wrap:anywhere}
+.scale{height:6px;border-radius:6px;margin-top:12px;background:linear-gradient(90deg,#0c1026,#41317d,#a33984,#f4764e,#fff5a4)}
+@media(max-width:850px){main{display:block}article{margin-bottom:12px}}
+</style>
+<header><div><small>RASPBERRY PI 4　 /　 I2S</small><h1>Phân tích âm thanh thời gian thực</h1></div>
+<div class="row"><span id="state">Đang kết nối…</span><button id="pause">Ⅱ　Giữ hình</button></div></header>
+<div id="stats"></div><main></main>
+<footer><span id="source"></span><span id="count"></span></footer>
+<script>
+const el=id=>document.getElementById(id);
+const titles=['Waveform','Frequency spectrum','STFT','Mel spectrogram','Log-Mel · Đầu vào AI'];
+const plots=titles.map((title,i)=>{
+ const a=document.createElement('article');
+ a.innerHTML='<b><i>0'+(i+1)+'</i>'+title+'</b><p></p><canvas></canvas><div class="axis"></div>'+
+ (i>1?'<div class="scale"></div><div class="axis"></div>':'');
+ document.querySelector('main').append(a);return a;
+});
+const colors=[[12,16,38],[65,49,125],[163,57,132],[244,118,78],[255,245,164]];
+const palette=Array.from({length:256},(_,v)=>{
+ const k=v*4/255, j=Math.min(3,Math.floor(k));
+ return colors[j].map((x,i)=>Math.round(x+(colors[j+1][i]-x)*(k-j)));
+});
+function unpack(s){return new Float32Array(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer)}
+function fmt(x){return Number(x.toPrecision(3)).toString()}
+function axis(node,labels){node.innerHTML=labels.map(x=>'<span>'+x+'</span>').join('')}
+function plot(i,data,rows,caption,end){
+ const box=plots[i], c=box.querySelector('canvas'), ctx=c.getContext('2d');
+ const axes=box.querySelectorAll('.axis');
+ box.querySelector('p').textContent=caption;
+ axis(axes[0],['0',end]);
+ const w=c.width=Math.round(c.clientWidth*devicePixelRatio), h=c.height=Math.round(c.clientHeight*devicePixelRatio);
+ let hi=-Infinity,lo=Infinity;
+ for(const v of data){hi=Math.max(hi,v);lo=Math.min(lo,v)}
+ if(i<2){
+  const peak=Math.max(1e-9,hi,-lo),mid=i?0:0.5;
+  const y=v=>h*(1-mid-v/peak*(i?0.94:0.46));
+  ctx.strokeStyle='#233146';ctx.lineWidth=1;
+  for(let k=1;k<8;k++){ctx.beginPath();ctx.moveTo(k*w/8,0);ctx.lineTo(k*w/8,h);ctx.stroke()}
+  ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();
+  ctx.lineWidth=1.4*devicePixelRatio;ctx.strokeStyle=i?'#9eb4ff':'#4ee1c1';ctx.beginPath();
+  if(i) data.forEach((v,j)=>ctx.lineTo(j*w/(data.length-1),y(v)));
+  else for(let j=0;j<data.length;j+=2){
+   const x=j*w/data.length;ctx.lineTo(x,y(data[j]));ctx.lineTo(x,y(data[j+1]));
+  }
+  ctx.stroke();box.querySelector('p').textContent+='  ·  Đỉnh '+fmt(Math.max(hi,-lo));return;
+ }
+ const cols=data.length/rows, temp=document.createElement('canvas');
+ temp.width=cols;temp.height=rows;
+ const t=temp.getContext('2d'),im=t.createImageData(cols,rows);
+ // Linear color scale per panel, with low frequencies at the bottom.
+ data.forEach((v,j)=>{
+  const offset=((rows-1-j%rows)*cols+Math.floor(j/rows))*4;
+  im.data.set(palette[Math.round(255*(v-lo)/(hi-lo||1))],offset);
+  im.data[offset+3]=255;
+ });
+ t.putImageData(im,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(temp,0,0,w,h);
+ axis(axes[1],[fmt(lo),'Thang màu tự động',fmt(hi)]);
+}
+function render(d){
+ const ms=x=>Math.round(x*1000)+' ms', end=ms(d.window), ny=d.rate/2000+' kHz';
+ const stats={'Lấy mẫu':d.rate/1000+' kHz','Cửa sổ':end,'Bước trượt':ms(d.hop),
+ 'Chồng lấn':Math.round(100*(1-d.hop/d.window))+'%','Thời gian DSP':d.ms.toFixed(2)+' ms','Tensor float32':'['+d.shape.join(', ')+']'};
+ el('stats').innerHTML=Object.entries(stats).map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('');
+ plot(0,unpack(d.wave),0,'Biên độ PCM · min/max theo nhóm mẫu',end);
+ plot(1,unpack(d.avg),0,'Biên độ FFT trung bình theo thời gian',ny);
+ const last=ms((d.frames-1)*d.step/d.rate);
+ plot(2,unpack(d.stft),d.fft/2+1,'0 – '+ny+' ↑ · '+(d.fft/2+1)+' bins',last);
+ plot(3,unpack(d.mel),d.shape[2],d.shape[2]+' dải ↑ · '+d.low+' – '+d.high+' Hz',last);
+ plot(4,unpack(d.log),d.shape[2],'Log tự nhiên · '+d.shape[2]+' dải ↑',ms((d.shape[1]-1)*d.step/d.rate));
+ el('source').textContent=d.backend+' · Hann '+d.frame+' · FFT '+d.fft+' · Bước '+d.step+' mẫu';
+ el('count').textContent='Cửa sổ #'+d.seq;
+}
+let frozen=false,last=null,updated=0,timer,busy=false;
+el('pause').onclick=()=>{
+ frozen=!frozen;el('pause').textContent=frozen?'▶　Tiếp tục':'Ⅱ　Giữ hình';
+ if(!frozen&&!busy){clearTimeout(timer);poll()}
+ el('state').textContent=frozen?'Đang giữ hình':'Đang kết nối…';
+};
+window.onresize=()=>{if(last)render(last)};
+async function poll(){
+ busy=true;
+ try{
+  if(frozen)return;
+  const r=await fetch('/frame',{signal:AbortSignal.timeout(3000)});
+  if(!r.ok)throw Error();
+  const d=await r.json();
+  if(frozen)return;
+  if(d.seq!==last?.seq){render(d);last=d;updated=Date.now()}
+  el('state').textContent=Date.now()-updated>2400?'Dữ liệu bị gián đoạn':'●　Trực tiếp';
+ }catch(e){if(!frozen)el('state').textContent='Mất kết nối · Đang thử lại';console.error(e)}
+ finally{busy=false;timer=setTimeout(poll,frozen?200:Math.round((last?.hop||0.4)*900))}
+}
+poll();
+</script></html>

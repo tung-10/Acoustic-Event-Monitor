@@ -1,0 +1,16 @@
+[Unit]
+Description=Pi 4 Edge I2S Sound Classifier & MQTT Alert Node
+After=network-online.target sound.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/workspace/prj7_embeddedsystem
+EnvironmentFile=/home/pi/workspace/prj7_embeddedsystem/.env
+ExecStart=/home/pi/workspace/prj7_embeddedsystem/.venv/bin/audio-node
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

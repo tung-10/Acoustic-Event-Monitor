@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "audio-node"
+version = "0.1.0"
+description = "Real-time I2S audio capture, YAMNet Log-Mel DSP, TFLite inference, and MQTT alerting for Raspberry Pi 4"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=1.24.0",
+  "paho-mqtt>=2.0.0",
+  "sounddevice>=0.4.6",
+  "ai-edge-litert>=1.0.0",
+]
+
+[project.optional-dependencies]
+plots = ["matplotlib>=3.9,<4"]
+dev = [
+  "pytest>=7.4.0",
+]
+
+[project.scripts]
+audio-node = "audio_node.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+audio_node = ["live_view.html"]

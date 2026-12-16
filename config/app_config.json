@@ -1,0 +1,23 @@
+{
+  "mqtt": {
+    "broker": "10.42.0.1",
+    "port": 1883,
+    "topic": "smartbuilding/alerts",
+    "device_id": "pi4_sensor_01",
+    "keepalive_sec": 60,
+    "qos": 1
+  },
+  "inference": {
+    "default_model": "sound_classifier_int8_mixed.tflite",
+    "labels_file": "labels.json",
+    "prior_weights_file": "class_prior_weights.json",
+    "min_event_confidence": 0.4,
+    "severity": {
+      "alarm": "critical",
+      "background": "info",
+      "glass_break": "critical",
+      "machinery": "medium",
+      "shouting": "high"
+    }
+  }
+}

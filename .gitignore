@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.eggs/
+*.egg
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+
+# Generated audio and analysis outputs
+*.wav
+*.npy
+data/benchmark_results/*.csv
+data/benchmark_results/*.json
+data/dsp_plots/*.png
+
+# Local editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

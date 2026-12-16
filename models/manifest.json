@@ -1,0 +1,57 @@
+{
+  "labels": [
+    "alarm",
+    "background",
+    "glass_break",
+    "machinery",
+    "shouting"
+  ],
+  "input": {
+    "dtype": "float32",
+    "shape": [
+      "N",
+      96,
+      64
+    ]
+  },
+  "output": {
+    "dtype": "float32",
+    "shape": [
+      "N",
+      5
+    ],
+    "note": "softmax, chua hieu chinh"
+  },
+  "files": {
+    "sound_classifier_int16x8.tflite": {
+      "size_MB": 3.929,
+      "sha256": "aa8e51c056fd0661c165f3d9ebb5af7e6d89dffb3ac8763c531bf16fa8bf2d78"
+    },
+    "sound_classifier_int8_mixed.tflite": {
+      "size_MB": 10.018,
+      "sha256": "8a2047f5470f1f356bcf16db95bd626f80504928804f124347eed07a79ee42e7"
+    },
+    "labels.json": {
+      "size_MB": 0.0,
+      "sha256": "f3e9300c09f4510c85303c70e105d4b5e0f1b67b186a247e0fb7b1fe1ab0d508"
+    },
+    "logmel.py": {
+      "size_MB": 0.002,
+      "sha256": "0e7eaf3f1c0f7c708611bc72a9dde9f2d068574631c586ebcbec14f3b09cf212"
+    },
+    "class_prior_weights.json": {
+      "size_MB": 0.0,
+      "sha256": "cd76d6d733efd5d4600431a133803d0d8771d24b4527a835d5ab8981e3684c2e"
+    }
+  },
+  "sample_check": {
+    "int16x8": {
+      "agree_keras": 1.0,
+      "max_abs_diff": 0.0596
+    },
+    "int8_mixed": {
+      "agree_keras": 1.0,
+      "max_abs_diff": 0.1051
+    }
+  }
+}
